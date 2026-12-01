@@ -77,7 +77,17 @@ var not = document.getElementById('notifications');
 
 function notify(){
 
-	if ( pong.ai.multiplayer ){
+	if ( window.__rl && window.__rl.aiControl ) {
+
+		ai_switch = "MODEL";
+		player_switch = "YOU";
+
+	} else if ( window.__rl && window.__rl.playerControl ) {
+
+		ai_switch = "BOT";
+		player_switch = "MODEL";
+
+	} else if ( pong.ai.multiplayer ){
 
 		ai_switch = "PLAYER 2";
 		player_switch = "PLAYER 1";
@@ -399,7 +409,9 @@ window.requestAnimFrame = (function(){
           };
 })();
 
-(function animloop(){
+var lastFrameTimestamp = 0;
+
+(function animloop(timestamp){
 
   // The RL environment owns the clock: when __rl.manual is set it calls
   // __rl.step() itself and this loop must not advance extra frames.
@@ -410,6 +422,18 @@ window.requestAnimFrame = (function(){
   }
 
   requestAnimFrame(animloop);
+
+  // The game is frame-based, so on a 120/144 Hz monitor it would run too fast.
+  // Cap the live loop at the intended 60 FPS (no catch-up frames).
+  timestamp = (typeof timestamp === "number") ? timestamp : performance.now();
+
+  if ( timestamp - lastFrameTimestamp < 1000 / FPS - 0.5 ) {
+
+    return;
+
+  }
+
+  lastFrameTimestamp = timestamp;
 
   updateFrame();
 

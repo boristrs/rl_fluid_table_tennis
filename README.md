@@ -72,6 +72,28 @@ catch counts mean the agent is returning the ball with the suck/push mechanic,
 while low catches mean it may be winning without returning the ball at all.
 Use `--catch-threshold` and `--collision-threshold` to tune that verdict.
 
+## Play live
+
+Play against the saved model (you are the left paddle, the model is the right):
+
+```powershell
+uv run python scripts/play_live.py --mode human-vs-model
+```
+
+Watch the model play the built-in bot at 60 FPS:
+
+```powershell
+uv run python scripts/play_live.py --mode watch --episodes 3
+```
+
+The page keeps its own animation loop; Python only polls the state and sets the
+model's paddle inputs at `--decision-hz` (default 15, matching `frame_skip=4`).
+When the model plays the right paddle, the observation is horizontally
+mirrored (`mirror_state`), so the same policy works without retraining.
+
+Controls in `human-vs-model`: **W/S** move, **D** push, **A** suck. Click the
+game window first. `--episodes 0` (the default) keeps playing until Ctrl+C.
+
 ## Tests
 
 ```powershell
