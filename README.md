@@ -55,6 +55,23 @@ baseline.
 uv run python src/RL_mod/evaluate_policies.py --episodes 10
 ```
 
+## Validate
+
+```powershell
+uv run python scripts/validate_policy.py --episodes 100
+```
+
+Reports win rate with a 95% Wilson confidence interval, point differential,
+collisions, and suck/push usage. It replays the first winning episode, writes
+`runs/validation/episode_seedN.gif` plus a per-step `.jsonl` trace, and checks
+that the replay reproduces the validation episode exactly (a reset-determinism
+regression test).
+
+If paddle collisions are near zero, the report distinguishes two cases: high
+catch counts mean the agent is returning the ball with the suck/push mechanic,
+while low catches mean it may be winning without returning the ball at all.
+Use `--catch-threshold` and `--collision-threshold` to tune that verdict.
+
 ## Tests
 
 ```powershell
