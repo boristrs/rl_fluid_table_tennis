@@ -499,6 +499,14 @@ function Fluid(canvas) {
 
     }
 
+    // Expose the most recent simulation Field so the RL API can read the
+    // fluid velocity at an arbitrary position (e.g. under the ball).
+    this.getField = function () {
+
+        return lastField;
+
+    }
+
     var iterations = 10;
 
     var visc = 0.5;
@@ -527,7 +535,15 @@ function Fluid(canvas) {
 
     var displayFunc;
 
+    // Last Field instance handed to the display function. The RL API uses it
+    // to sample the fluid velocity at the ball's position.
+    var lastField = null;
+
     function reset() {
+
+        // Drop the reference to the previous episode's Field; the new arrays
+        // start empty, so sampling them before the first update would be stale.
+        lastField = null;
 
         rowSize = width + 2;
         size = (width+2)*(height+2);
@@ -641,7 +657,9 @@ function Fluid(canvas) {
     }
 
     function displayDensity(field) {
-        
+
+        lastField = field;
+
         var context = canvas.getContext("2d");
         var width = field.width();
         var height = field.height();

@@ -401,6 +401,14 @@ window.requestAnimFrame = (function(){
 
 (function animloop(){
 
+  // The RL environment owns the clock: when __rl.manual is set it calls
+  // __rl.step() itself and this loop must not advance extra frames.
+  if ( window.__rl && window.__rl.manual ) {
+
+    return;
+
+  }
+
   requestAnimFrame(animloop);
 
   updateFrame();

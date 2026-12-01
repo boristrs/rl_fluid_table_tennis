@@ -1,0 +1,34 @@
+[project]
+name = "rl-fluid-table-tennis"
+version = "0.1.0"
+description = "Reinforcement learning agent for the Fluid Plasma Pong table tennis game"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "gymnasium>=1.0,<2.0",
+    "stable-baselines3>=2.3,<3.0",
+    "selenium>=4.20,<5.0",
+    "pillow>=10.0",
+    "numpy>=1.24,<3.0",
+    "tensorboard>=2.14",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -64,9 +64,16 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="ppo_plasma_pong_state", help="Saved PPO model path")
     parser.add_argument("--episodes", type=int, default=10)
+    parser.add_argument("--frame-skip", type=int, default=4)
+    parser.add_argument("--show", action="store_true", help="Show the browser window")
     args = parser.parse_args()
 
-    env = PlasmaPongEnv(render_mode="human", observation_mode="state")
+    env = PlasmaPongEnv(
+        observation_mode="state",
+        frame_skip=args.frame_skip,
+        headless=not args.show,
+        render_mode=None,
+    )
     try:
         print_results("Random policy", run_policy(env, None, args.episodes))
         model_path = Path(args.model)
