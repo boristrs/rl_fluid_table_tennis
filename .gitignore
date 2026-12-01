@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Environments / tooling
+.uv/
+.idea/
+.vscode/
+
+# RL artifacts
+*.zip
+runs/
+logs/
+models/
+checkpoints/
+ppo_plasma_pong*
+
+# OS
+.DS_Store
+Thumbs.db

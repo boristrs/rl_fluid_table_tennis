@@ -1,16 +1,68 @@
 fluid_table_tennis
-===============
+==================
 
-My first trial on a RL problem for the game Fluid Plasma Pong. 
+My first trial on a RL problem for the game Fluid Plasma Pong.
 I'm using the HTML replication of the Plasma Pong made by http://anirudhjoshi.github.com/fluid_table_tennis.
 
 This work is currently in progress.
 
-Using PPO, I train and compare different policy model : CnnPolicy (pixed based), MlpPolicy (game state based), random (baseline)
+Using PPO, I train and compare different policy models: CnnPolicy (pixel based),
+MlpPolicy (game state based), random (baseline).
 
-**To train the model**
+## Setup
 
-- Activate environment
-- Choose observation_mode and policy model in `ppo_training.py`
-- Start local server from src/ : `python -m http.server 8000 --bind 127.0.0.1`
-- Run: `ppo_training.py`
+Requires Python 3.10–3.12 and Chrome or Edge (Selenium Manager downloads the
+matching driver on first run).
+
+```powershell
+uv sync
+```
+
+`uv` creates `.venv` and installs `gymnasium`, `stable-baselines3` (with
+`torch`), `selenium`, `pillow`, `numpy` and `tensorboard`.
+
+## Environment
+
+`src/RL_mod/gym_env.py` drives the game deterministically through
+`src/js/rl_api.js`:
+
+- exact frame stepping (`frame_skip`, default `4` ⇒ 15 Hz decisions),
+- one WebDriver round trip per step (no `sleep`, no PNG decoding in state mode),
+- complete 28-value state observation, including the fluid velocity at the ball,
+- automatic local HTTP server and Chrome/Edge auto-detection.
+
+```python
+from RL_mod.gym_env import PlasmaPongEnv
+
+env = PlasmaPongEnv(observation_mode="state")
+obs, info = env.reset(seed=0)
+obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+env.close()
+```
+
+## Train
+
+```powershell
+uv run python src/RL_mod/PPO_training.py --timesteps 100000
+```
+
+Pass `--show` to watch the browser, `--observation-mode pixels` for the CNN
+baseline.
+
+## Evaluate
+
+```powershell
+uv run python src/RL_mod/evaluate_policies.py --episodes 10
+```
+
+## Tests
+
+```powershell
+uv run python -m pytest
+uv run python scripts/smoke_env.py   # requires a browser
+uv run python scripts/bench_env.py   # throughput + determinism
+```
+
+> On Windows, an application-control policy can block
+> `.venv\Scripts\pytest.exe`. Running `uv run python -m pytest` avoids the
+> blocked shim.
