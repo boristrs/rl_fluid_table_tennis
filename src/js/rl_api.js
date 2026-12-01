@@ -111,6 +111,33 @@
     pong.ai.suck = false;
     pong.ai.push = true;
 
+    // pong.init() does not reset velocities, so a stale paddle velocity would
+    // leak into the first observation of the next episode.
+    pong.player.vy = 0;
+    pong.player.ay = 0;
+    pong.ai.vy = 0;
+    pong.ai.ay = 0;
+
+    // explode() injects a fluid jet at the ball's *previous* exit position
+    // whenever ball.out is set, and only clears it 12 frames later. A ball
+    // that was out at the end of the previous episode would therefore bend the
+    // new episode's first frames.
+    pong.ball.out = false;
+    pong.ball.xo = 0;
+    pong.ball.yo = 0;
+    pong.player.out = false;
+    pong.ai.out = false;
+    pong.player.vx = 0;
+    pong.ai.vx = 0;
+    pong.player.stream = [0, 0, 0];
+    pong.ai.stream = [0, 0, 0];
+    pong.ball.stream = [0, 0, 0];
+
+    // Make rendering deterministic too (the palette animates over time).
+    colors.distanceRotators = [0, 201, 401];
+    counter.coul = 0;
+    counter.coul_incr = 0;
+
     // Globals that restart() does not touch.
     suck_on = false;
     suck_on2 = false;
