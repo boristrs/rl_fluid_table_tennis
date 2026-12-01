@@ -67,6 +67,20 @@ collisions, and suck/push usage. It replays the first winning episode, writes
 that the replay reproduces the validation episode exactly (a reset-determinism
 regression test).
 
+## 100-episode result
+
+| Metric | Value |
+| --- | --- |
+| Wins | **99 / 100** |
+| Win rate (95% Wilson CI) | **99.0% (94.6%–99.8%)** |
+| Point differential | **+4.36** per episode (4.99 for / 0.63 against) |
+| Player paddle collisions | **0.14** / episode |
+| Opponent paddle collisions | **12.84** / episode |
+| Catches | **44.1** / episode |
+| Suck held / push held | 268 / 228 steps per episode |
+| Episode length | 452 steps |
+| Truncated episodes | 0 |
+
 If paddle collisions are near zero, the report distinguishes two cases: high
 catch counts mean the agent is returning the ball with the suck/push mechanic,
 while low catches mean it may be winning without returning the ball at all.
