@@ -58,6 +58,11 @@ uv run python src/RL_mod/evaluate_policies.py --episodes 10
 ## Tests
 
 ```powershell
-uv run pytest
+uv run python -m pytest
 uv run python scripts/smoke_env.py   # requires a browser
+uv run python scripts/bench_env.py   # throughput + determinism
 ```
+
+> On Windows, an application-control policy can block
+> `.venv\Scripts\pytest.exe`. Running `uv run python -m pytest` avoids the
+> blocked shim.
