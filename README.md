@@ -1,4 +1,4 @@
-fluid_table_tennis
+RL_fluid_table_tennis
 ==================
 
 My first trial on a RL problem for the game Fluid Plasma Pong.
