@@ -1,7 +1,7 @@
 RL_fluid_table_tennis
 ==================
 
-My first trial on a RL problem for the game Fluid Plasma Pong.
+My first trial on a Reinforcement Learning problem for the game Fluid Plasma Pong.
 I'm using the HTML replication of the Plasma Pong made by http://anirudhjoshi.github.com/fluid_table_tennis.
 
 This work is currently in progress.
