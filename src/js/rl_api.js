@@ -6,11 +6,20 @@
  * through window.__rl. This makes stepping deterministic (a step is an exact
  * number of physics frames) and removes the wall-clock from the training loop.
  *
- * The API is intentionally small:
+ * The API has two uses:
+ *
+ * Training / evaluation (deterministic, manual clock):
  *   __rl.manual          stop main.js' animation loop when true
  *   __rl.reset(seed)     deterministic restart, skips the 4 s countdown
  *   __rl.step(action, n) apply keys, advance n frames, return state
  *   __rl.state()         read the full game state as one object
+ *
+ * Live play (the game keeps its own 60 FPS animation loop):
+ *   __rl.setPlayerControl(true)  the model drives the left paddle
+ *   __rl.setAIControl(true)      the model drives the right paddle
+ *   __rl.setPlayerAction(a)      set the left paddle's inputs
+ *   __rl.setAIAction(a)          set the right paddle's inputs
+ *   __rl.state()                 poll the state for the next decision
  */
 (function () {
   "use strict";
@@ -78,12 +87,16 @@
         width: pong.ai.width,
         height: pong.ai.height,
         life: pong.ai.life,
+        suck: !!pong.ai.suck,
+        push: !!pong.ai.push,
+        multiplayer: !!pong.ai.multiplayer,
         collisions: pong.ai.collision_counter || 0
       },
       fluid: { x: fluidX, y: fluidY },
       suck_counter_1: suck_counter_1,
       suck_counter_2: suck_counter_2,
       ball_caught: !!ball_caught,
+      ball_caught2: !!ball_caught2,
       display: !!pong.display,
       running: !!running
     };
@@ -106,10 +119,21 @@
     keys.down.on = false;
     keys.left.on = false;
     keys.right.on = false;
+    keys.up2.on = false;
+    keys.down2.on = false;
+    keys.left2.on = false;
+    keys.right2.on = false;
     pong.player.suck = false;
     pong.player.push = true;
     pong.ai.suck = false;
     pong.ai.push = true;
+    pong.ai.multiplayer = false;
+
+    // A previous live session may have left a paddle under model control.
+    if (window.__rl) {
+      window.__rl.aiControl = false;
+      window.__rl.playerControl = false;
+    }
 
     // pong.init() does not reset velocities, so a stale paddle velocity would
     // leak into the first observation of the next episode.
@@ -152,12 +176,51 @@
     return state();
   }
 
-  function step(action, frames, drawHud) {
+  function applyPlayerAction(action) {
     var keys = pong.keyMap;
     keys.up.on = !!(action && action.up);
     keys.down.on = !!(action && action.down);
-    keys.right.on = !!(action && action.push);
-    keys.left.on = !!(action && action.suck);
+    keys.right.on = !!(action && action.push);  // right = push jet
+    keys.left.on = !!(action && action.suck);   // left = suck
+  }
+
+  function applyAiAction(action) {
+    // The AI faces left, so its keys are mirrored: left2 is its push jet and
+    // right2 is its suck. This only has an effect while ai.multiplayer is set,
+    // which gives the right paddle the same acceleration physics as the left.
+    var keys = pong.keyMap;
+    keys.up2.on = !!(action && action.up);
+    keys.down2.on = !!(action && action.down);
+    keys.left2.on = !!(action && action.push);
+    keys.right2.on = !!(action && action.suck);
+  }
+
+  function setAIControl(enabled) {
+    enabled = !!enabled;
+    window.__rl.aiControl = enabled;
+    pong.ai.multiplayer = enabled;
+    if (enabled) {
+      pong.ai.vy = 0;
+      pong.ai.ay = 0;
+      pong.ai.suck = false;
+      pong.ai.push = false;
+      ball_caught2 = false;
+      suck_on2 = false;
+    } else {
+      var keys = pong.keyMap;
+      keys.up2.on = false;
+      keys.down2.on = false;
+      keys.left2.on = false;
+      keys.right2.on = false;
+    }
+  }
+
+  function setPlayerControl(enabled) {
+    window.__rl.playerControl = !!enabled;
+  }
+
+  function step(action, frames, drawHud) {
+    applyPlayerAction(action);
 
     var n = frames | 0;
     if (n <= 0) {
@@ -181,9 +244,15 @@
 
   window.__rl = {
     manual: /[?&]rl=1\b/.test(window.location.search),
+    aiControl: false,
+    playerControl: false,
     reset: reset,
     step: step,
     state: state,
+    setAIControl: setAIControl,
+    setPlayerControl: setPlayerControl,
+    setAIAction: applyAiAction,
+    setPlayerAction: applyPlayerAction,
     seed: null,
     restoreRandom: function () {
       Math.random = originalRandom;

@@ -141,6 +141,9 @@ class PlasmaPongEnv(gym.Env):
         draw_hud: Redraw the suck/life bars each frame. Defaults to ``True`` for
             pixel observations and ``False`` for state observations.
         reward_config: Optional :class:`RewardConfig`.
+        manual: Let the environment own the clock (default ``True``). Set to
+            ``False`` for live play: the page keeps its own 60 FPS animation
+            loop and Python only polls state and sets paddle inputs.
     """
 
     metadata = {"render_modes": ["rgb_array", "human"], "render_fps": 60}
@@ -157,6 +160,7 @@ class PlasmaPongEnv(gym.Env):
         src_dir: str | Path | None = None,
         draw_hud: bool | None = None,
         reward_config: RewardConfig | None = None,
+        manual: bool = True,
     ) -> None:
         super().__init__()
         if observation_mode not in {"pixels", "state"}:
@@ -168,6 +172,7 @@ class PlasmaPongEnv(gym.Env):
         self.max_steps = max_steps
         self.observation_mode = observation_mode
         self.frame_skip = frame_skip
+        self.manual = manual
         self.reward_config = reward_config or RewardConfig()
         self.draw_hud = observation_mode == "pixels" if draw_hud is None else draw_hud
         if headless is None:
@@ -209,19 +214,33 @@ class PlasmaPongEnv(gym.Env):
 
     # ------------------------------------------------------------------ helpers
     def _ensure_page(self) -> None:
-        """Navigate to the game once and hand the clock to ``__rl``."""
+        """Navigate to the game once and hand the clock to ``__rl`` when manual."""
         if self._page_loaded:
             return
         assert self.driver is not None
         self.driver.set_page_load_timeout(30)
-        self.driver.get(self.base_url + "?rl=1")
+        # ?rl=1 makes __rl.manual true at load time, so main.js' animation loop
+        # never starts. Without it the game runs its own 60 FPS loop.
+        query = "?rl=1" if self.manual else ""
+        self.driver.get(self.base_url + query)
         WebDriverWait(self.driver, 20).until(
             lambda driver: driver.execute_script(
                 "return !!(window.__rl && window.pong && window.field);"
             )
         )
-        self.driver.execute_script("window.__rl.manual = true;")
+        if self.manual:
+            self.driver.execute_script("window.__rl.manual = true;")
         self._page_loaded = True
+
+    @staticmethod
+    def _action_to_js(action: np.ndarray) -> dict[str, bool]:
+        vertical, push, suck = (int(value) for value in action)
+        return {
+            "up": vertical == 1,
+            "down": vertical == 2,
+            "push": bool(push),
+            "suck": bool(suck),
+        }
 
     @staticmethod
     def _metrics(raw: dict[str, Any]) -> dict[str, int]:
@@ -257,6 +276,40 @@ class PlasmaPongEnv(gym.Env):
             image = image.resize((self.w, self.h), Image.BILINEAR)
         return np.asarray(image, dtype=np.uint8)
 
+    # ------------------------------------------------------------- live play
+    def observe(self) -> dict[str, Any]:
+        """Read the current raw state from a live (non-manual) game."""
+        assert self.driver is not None
+        self._ensure_page()
+        raw = self.driver.execute_script("return window.__rl.state();")
+        self._prev_state = raw
+        self._episode_metrics = self._metrics(raw)
+        return raw
+
+    def set_ai_control(self, enabled: bool = True) -> None:
+        """Let the model drive the right paddle (disables the built-in AI)."""
+        assert self.driver is not None
+        self._ensure_page()
+        self.driver.execute_script("window.__rl.setAIControl(arguments[0]);", bool(enabled))
+
+    def set_player_control(self, enabled: bool = True) -> None:
+        """Mark the left paddle as model-driven (HUD label only)."""
+        assert self.driver is not None
+        self._ensure_page()
+        self.driver.execute_script("window.__rl.setPlayerControl(arguments[0]);", bool(enabled))
+
+    def set_ai_action(self, action: np.ndarray) -> None:
+        assert self.driver is not None
+        self.driver.execute_script(
+            "window.__rl.setAIAction(arguments[0]);", self._action_to_js(action)
+        )
+
+    def set_player_action(self, action: np.ndarray) -> None:
+        assert self.driver is not None
+        self.driver.execute_script(
+            "window.__rl.setPlayerAction(arguments[0]);", self._action_to_js(action)
+        )
+
     # ---------------------------------------------------------------- gym API
     def reset(
         self,
@@ -282,17 +335,16 @@ class PlasmaPongEnv(gym.Env):
 
     def step(self, action: np.ndarray) -> tuple[np.ndarray, float, bool, bool, dict[str, Any]]:
         """Apply an action, advance ``frame_skip`` frames, and return the result."""
+        if not self.manual:
+            raise RuntimeError(
+                "step() needs manual=True; live games advance themselves, use "
+                "observe()/set_*_action() instead"
+            )
         if self._prev_state is None:
             raise RuntimeError("Call reset() before step()")
         assert self.driver is not None
 
-        vertical, push, suck = (int(value) for value in action)
-        js_action = {
-            "up": vertical == 1,
-            "down": vertical == 2,
-            "push": bool(push),
-            "suck": bool(suck),
-        }
+        js_action = self._action_to_js(action)
 
         raw = self.driver.execute_script(
             "return window.__rl.step(arguments[0], arguments[1], arguments[2]);",

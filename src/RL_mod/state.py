@@ -79,3 +79,51 @@ def encode_state(raw: dict[str, Any]) -> np.ndarray:
         dtype=np.float32,
     )
     return np.clip(vector, -1.0, 1.0)
+
+
+def mirror_state(raw: dict[str, Any]) -> dict[str, Any]:
+    """Return ``raw`` as seen from the right-hand (AI) paddle.
+
+    A policy trained to control the left paddle can control the right one by
+    reflecting the world horizontally (``x -> W - x``). The reflection maps the
+    right paddle onto the player slot and the left paddle onto the opponent
+    slot, so the policy sees exactly the geometry it was trained on.
+
+    Horizontal positions are mirrored, horizontal velocities and the fluid's
+    horizontal component are negated, and the suck resources / catch flags are
+    swapped. Vertical values are unchanged because the reflection axis is
+    vertical.
+    """
+    width = float(raw["W"])
+
+    ball = dict(raw["ball"])
+    ball["x"] = width - float(ball["x"])
+    ball["vx"] = -float(ball["vx"])
+
+    # A paddle occupies [x, x + width]; mirroring the interval about W/2 gives
+    # [W - x - width, W - x].
+    player = dict(raw["ai"])
+    ai = dict(raw["player"])
+    player["x"] = width - float(player["x"]) - float(player["width"])
+    ai["x"] = width - float(ai["x"]) - float(ai["width"])
+    for paddle in (player, ai):
+        paddle.setdefault("suck", False)
+        paddle.setdefault("push", False)
+
+    fluid = dict(raw["fluid"])
+    fluid["x"] = -float(fluid["x"])
+
+    return {
+        "W": raw["W"],
+        "H": raw["H"],
+        "ball": ball,
+        "player": player,
+        "ai": ai,
+        "fluid": fluid,
+        "suck_counter_1": raw["suck_counter_2"],
+        "suck_counter_2": raw["suck_counter_1"],
+        "ball_caught": bool(raw.get("ball_caught2", False)),
+        "ball_caught2": bool(raw.get("ball_caught", False)),
+        "display": bool(raw.get("display", True)),
+        "running": bool(raw.get("running", True)),
+    }
