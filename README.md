@@ -72,6 +72,11 @@ catch counts mean the agent is returning the ball with the suck/push mechanic,
 while low catches mean it may be winning without returning the ball at all.
 Use `--catch-threshold` and `--collision-threshold` to tune that verdict.
 
+Seed-0 validation replay (the policy wins 5–1; the recorded replay matches the
+validation episode exactly):
+
+<img src="docs/episode_seed0.gif" alt="Saved PPO policy winning a validation episode on seed 0" width="288">
+
 ## Play live
 
 Play against the saved model (you are the left paddle, the model is the right):
