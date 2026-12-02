@@ -91,8 +91,10 @@ model's paddle inputs at `--decision-hz` (default 15, matching `frame_skip=4`).
 When the model plays the right paddle, the observation is horizontally
 mirrored (`mirror_state`), so the same policy works without retraining.
 
-Controls in `human-vs-model`: **W/S** move, **D** push, **A** suck. Click the
-game window first. `--episodes 0` (the default) keeps playing until Ctrl+C.
+Controls in `human-vs-model`: **arrow keys** — up/down move, right push, left
+suck — or **W/S/D/A**. Arrows are layout-independent, so the mode works the
+same on QWERTY and AZERTY keyboards. Click the game window first. `--episodes 0`
+(the default) keeps playing until Ctrl+C.
 
 ## Tests
 

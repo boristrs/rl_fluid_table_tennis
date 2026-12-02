@@ -3,9 +3,10 @@
 Two modes:
 
 ``human-vs-model``
-    You control the left paddle (W/S to move, D to push, A to suck) and the
-    saved policy controls the right paddle. The policy was trained on the left
-    paddle, so its observation is horizontally mirrored (see
+    You control the left paddle with the arrow keys (or W/S/D/A) and the saved
+    policy controls the right paddle. Arrow keys are used because they are in
+    the same place on QWERTY and AZERTY keyboards. The policy was trained on the
+    left paddle, so its observation is horizontally mirrored (see
     :func:`RL_mod.state.mirror_state`).
 
 ``watch``
@@ -134,7 +135,8 @@ def main() -> None:
 
     if args.mode == "human-vs-model":
         print("You are the left paddle. The model is the right paddle.")
-        print("Keys: W/S move, D push, A suck. Click the game window to focus it.")
+        print("Keys: arrows (up/down move, right push, left suck), or W/S/D/A.")
+        print("Click the game window to focus it.")
     else:
         print("The model is the left paddle. The built-in bot is the right paddle.")
     print(f"Model decisions: {args.decision_hz:g} Hz, game: 60 FPS. Ctrl+C to quit.\n")
