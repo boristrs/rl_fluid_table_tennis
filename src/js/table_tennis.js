@@ -70,25 +70,33 @@ function Pong(canvas) {
 
 	this.updatePlayer = function () {
 
+		// Arrow keys are layout-independent aliases for the left paddle. On an
+		// AZERTY keyboard W/A/S/D sit on different physical keys, but the arrow
+		// cluster is the same everywhere.
+		var up = this.keyMap.up.on || this.arrowMap.up.on;
+		var down = this.keyMap.down.on || this.arrowMap.down.on;
+		var push = this.keyMap.right.on || this.arrowMap.right.on;
+		var suck = this.keyMap.left.on || this.arrowMap.left.on;
+
 		this.player.vy += this.player.ay;					
 
-		if (this.keyMap.up.on) {
+		if (up) {
 			this.player.ay = -this.speed_increase;
 			if (this.player.vy < -this.speed) {
 				this.player.vy = -this.speed;
 			}
 		}
-		if (this.keyMap.right.on) {
+		if (push) {
 			this.player.push = true;
 		} else {
 			this.player.push = false;
 		}
-		if (this.keyMap.left.on) {
+		if (suck) {
 			this.player.suck = true;
 		} else {
 			this.player.suck = false;
 		}	
-		if (this.keyMap.down.on) {
+		if (down) {
 			this.player.ay = this.speed_increase;
 			
 			if (this.player.vy > this.speed) {
@@ -98,7 +106,7 @@ function Pong(canvas) {
 
 		}
 		
-		if ( ( !(this.keyMap.down.on) && !(this.keyMap.up.on) ) || (this.keyMap.down.on && this.keyMap.up.on) ) {
+		if ( ( !down && !up ) || ( down && up ) ) {
 			
 			this.player.ay = 0;
 			this.player.vy = 0;
@@ -471,6 +479,17 @@ function Pong(canvas) {
 		"up2": { "code" : 73, "on": false },
 		"right2": { "code" : 76, "on": false },
 		"down2": { "code" : 75, "on": false }
+
+	};
+
+	// Layout-independent bindings for the left paddle. Arrow up/down move,
+	// arrow right is the push jet and arrow left is the suck.
+	this.arrowMap = {
+
+		"left": { "code" : 37, "on": false },
+		"up": { "code" : 38, "on": false },
+		"right": { "code" : 39, "on": false },
+		"down": { "code" : 40, "on": false }
 
 	};
 

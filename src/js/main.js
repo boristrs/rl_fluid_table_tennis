@@ -575,12 +575,22 @@ function key_check( e, keyMap, set) {
 var keyDown = function(e) {
 
 	key_check( e, pong.keyMap, true);
+	key_check( e, pong.arrowMap, true);
+
+	// Arrow keys scroll the page by default, which would move the game out of
+	// view while playing.
+	if ( e.keyCode >= 37 && e.keyCode <= 40 ) {
+
+		e.preventDefault();
+
+	}
 
 }
 
 var keyUp = function(e) {
 
 	key_check( e, pong.keyMap, false);
+	key_check( e, pong.arrowMap, false);
 
 }
 

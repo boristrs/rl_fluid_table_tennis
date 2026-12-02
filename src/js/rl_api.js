@@ -123,6 +123,11 @@
     keys.down2.on = false;
     keys.left2.on = false;
     keys.right2.on = false;
+    var arrows = pong.arrowMap;
+    arrows.up.on = false;
+    arrows.down.on = false;
+    arrows.left.on = false;
+    arrows.right.on = false;
     pong.player.suck = false;
     pong.player.push = true;
     pong.ai.suck = false;
