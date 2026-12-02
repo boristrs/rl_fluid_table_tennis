@@ -174,6 +174,7 @@ class PlasmaPongEnv(gym.Env):
             headless = render_mode != "human"
         self.headless = headless
 
+        self.h, self.w, self.c = 96, 96, 3
         if observation_mode == "state":
             self.observation_space = spaces.Box(
                 low=-1.0,
@@ -182,7 +183,6 @@ class PlasmaPongEnv(gym.Env):
                 dtype=np.float32,
             )
         else:
-            self.h, self.w, self.c = 96, 96, 3
             self.observation_space = spaces.Box(
                 low=0,
                 high=255,
@@ -229,7 +229,17 @@ class PlasmaPongEnv(gym.Env):
             "player_life": int(raw["player"]["life"]),
             "opponent_life": int(raw["ai"]["life"]),
             "player_collisions": int(raw["player"].get("collisions", 0)),
+            "opponent_collisions": int(raw["ai"].get("collisions", 0)),
+            "ball_caught": int(bool(raw["ball_caught"])),
+            "suck_counter": int(raw["suck_counter_1"]),
+            "player_suck": int(bool(raw["player"]["suck"])),
+            "player_push": int(bool(raw["player"]["push"])),
         }
+
+    @property
+    def raw_state(self) -> dict[str, Any] | None:
+        """The raw ``__rl.state()`` object from the last reset/step."""
+        return self._prev_state
 
     def _encode(self, raw: dict[str, Any]) -> np.ndarray:
         if self.observation_mode == "state":
